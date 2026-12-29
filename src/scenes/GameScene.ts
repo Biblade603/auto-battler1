@@ -102,6 +102,27 @@ export class GameScene extends Phaser.Scene {
     const bottomHalfY = playerRowY - 20 - boardHeight;
     drawBoardHalf(bottomHalfY);
 
+    // ===== FIGHTING SCENE =====
+    // The entire battlefield area, from the top half of the board through the
+    // empty space in the middle to the bottom half, is where the actual
+    // character fighting animations are going to happen. The empty middle
+    // space is the main arena floor, but the whole map is one fight scene.
+    const fightSceneTop = startY;
+    const fightSceneBottom = bottomHalfY + boardHeight;
+    const fightSceneBg = this.add.graphics();
+    fightSceneBg.fillStyle(0x101010, 0.7);
+    fightSceneBg.fillRect(startX, fightSceneTop, boardWidth, fightSceneBottom - fightSceneTop);
+    fightSceneBg.setDepth(-1);
+
+    const fightSceneLabel = this.add.text(
+      width / 2,
+      (fightSceneTop + fightSceneBottom) / 2,
+      'FIGHT SCENE',
+      { font: '16px Arial', color: '#444444' }
+    );
+    fightSceneLabel.originX = 0.5;
+    fightSceneLabel.originY = 0.5;
+
     // ---- character UI ----
     // mage uses bench slot 0, fighter uses bench slot 1
     const chars: CharacterView[] = [
