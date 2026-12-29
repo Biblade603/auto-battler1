@@ -21,28 +21,44 @@ export class GameScene extends Phaser.Scene {
     const width = this.game.config.width as number;
     const height = this.game.config.height as number;
     const cols = 7;
-    const rows = 4;
+    const rowsPerHalf = 2;
     const tileSize = Math.floor(width / cols);
     const boardWidth = tileSize * cols;
-    const boardHeight = tileSize * rows;
+    const boardHeight = tileSize * rowsPerHalf;
     const startX = (width - boardWidth) / 2;
     const startY = 80;
 
-    // board background
-    const boardGraphics = this.add.graphics();
-    boardGraphics.fillStyle(0x222222);
-    boardGraphics.fillRect(startX, startY, boardWidth, boardHeight);
-
-    // draw tile grid
-    for (let c = 0; c < cols; c++) {
-      for (let r = 0; r < rows; r++) {
-        const x = startX + c * tileSize;
-        const y = startY + r * tileSize;
-        boardGraphics.lineStyle(2, 0x555555);
-        boardGraphics.strokeRect(x, y, tileSize, tileSize);
-        boardGraphics.fillStyle(0x555555, 0.3);
-        boardGraphics.fillRect(x + 4, y + 4, tileSize - 8, tileSize - 8);
+    // board drawing helper
+    const drawBoardHalf = (topY: number) => {
+      const g = this.add.graphics();
+      g.lineStyle(2, 0x555555);
+      for (let c = 0; c < cols; c++) {
+        for (let r = 0; r < rowsPerHalf; r++) {
+          const x = startX + c * tileSize;
+          const y = topY + r * tileSize;
+          g.strokeRect(x, y, tileSize, tileSize);
+        }
       }
+    };
+
+    // top half of the board (enemy side)
+    drawBoardHalf(startY);
+
+    // deploy rows: 6 slots each for player and enemy
+    const deploySlots = 6;
+    const deploySize = Math.floor(tileSize * 0.8);
+    const deployGap = (width - deploySize * deploySlots) / (deploySlots + 1);
+    const deployRowX = (i: number) => deployGap * (i + 1) + deploySize * i;
+
+    // enemy deploy row (top, above the board)
+    const enemyRowY = startY - deploySize - 20;
+    for (let i = 0; i < deploySlots; i++) {
+      const x = deployRowX(i);
+      const g = this.add.graphics();
+      g.fillStyle(0x552222);
+      g.fillRect(x, enemyRowY, deploySize, deploySize);
+      g.lineStyle(2, 0xcc4444);
+      g.strokeRect(x, enemyRowY, deploySize, deploySize);
     }
 
     // bench slots: 8 slots, 2 rows of 4, at the bottom of the screen
@@ -70,24 +86,7 @@ export class GameScene extends Phaser.Scene {
       g.strokeRect(x, y, slotWidth, slotHeight);
     }
 
-    // deploy rows: 6 slots each for player and enemy
-    const deploySlots = 6;
-    const deploySize = Math.floor(tileSize * 0.8);
-    const deployGap = (width - deploySize * deploySlots) / (deploySlots + 1);
-    const deployRowX = (i: number) => deployGap * (i + 1) + deploySize * i;
-
-    // enemy deploy row (top, above the board)
-    const enemyRowY = startY - deploySize - 20;
-    for (let i = 0; i < deploySlots; i++) {
-      const x = deployRowX(i);
-      const g = this.add.graphics();
-      g.fillStyle(0x552222);
-      g.fillRect(x, enemyRowY, deploySize, deploySize);
-      g.lineStyle(2, 0xcc4444);
-      g.strokeRect(x, enemyRowY, deploySize, deploySize);
-    }
-
-    // player deploy row (bottom, above the bench)
+    // player deploy row (above the bench)
     const playerRowY = benchStartY - deploySize - 20;
     for (let i = 0; i < deploySlots; i++) {
       const x = deployRowX(i);
@@ -97,6 +96,11 @@ export class GameScene extends Phaser.Scene {
       g.lineStyle(2, 0x44cc44);
       g.strokeRect(x, playerRowY, deploySize, deploySize);
     }
+
+    // bottom half of the board (player side), symmetric to the top half
+    // top half starts 20px below the enemy row, bottom half ends 20px above the player row
+    const bottomHalfY = playerRowY - 20 - boardHeight;
+    drawBoardHalf(bottomHalfY);
 
     // ---- character UI ----
     // mage uses bench slot 0, fighter uses bench slot 1
