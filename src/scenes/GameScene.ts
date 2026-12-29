@@ -19,6 +19,7 @@ export class GameScene extends Phaser.Scene {
 
   create() {
     const width = this.game.config.width as number;
+    const height = this.game.config.height as number;
     const cols = 7;
     const rows = 4;
     const tileSize = Math.floor(width / cols);
@@ -44,7 +45,7 @@ export class GameScene extends Phaser.Scene {
       }
     }
 
-    // bench slots: 8 slots, 2 rows of 4
+    // bench slots: 8 slots, 2 rows of 4, placed at the bottom of the screen
     const benchSlots = 8;
     const slotRows = 2;
     const slotCols = 4;
@@ -52,7 +53,8 @@ export class GameScene extends Phaser.Scene {
     const slotHeight = tileSize;
     const gapX = (width - slotWidth * slotCols) / (slotCols + 1);
     const gapY = 20;
-    const benchStartY = startY + boardHeight + 20;
+    const bottomMargin = 30;
+    const benchStartY = height - (slotRows * slotHeight + gapY + bottomMargin);
 
     const benchPositions: { x: number; y: number }[] = [];
     for (let i = 0; i < benchSlots; i++) {
