@@ -11,7 +11,7 @@ const CONFIG = {
     mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.CENTER_BOTH,
   },
-  scenes: [GameScene],
+  scene: [GameScene],
 };
 
 new Phaser.Game(CONFIG);
