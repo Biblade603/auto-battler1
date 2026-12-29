@@ -5,14 +5,13 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build"
+    "build": "vite build && tsc --noEmit"
   },
   "dependencies": {
     "phaser": "^3.80.0"
   },
   "devDependencies": {
     "typescript": "^5.3.0",
-    "vite": "^5.0.0",
-    "@types/phaser": "^3.80.0"
+    "vite": "^5.0.0"
   }
 }
