@@ -1,4 +1,16 @@
 import Phaser from 'phaser';
+import { mage, fighter } from '../characters';
+import { physicalDamageReduction } from '../notions';
+
+interface CharacterView {
+  name: string;
+  color: number;
+  attack: number; // physical attack value
+  armorReduction: number;
+  health: number; // current health
+  rect: Phaser.GameObjects.Graphics | null;
+  text: Phaser.GameObjects.Text | null;
+}
 
 export class GameScene extends Phaser.Scene {
   constructor() {
@@ -9,51 +21,130 @@ export class GameScene extends Phaser.Scene {
     const width = this.game.config.width as number;
     const cols = 7;
     const rows = 4;
-    const tileSize = Math.floor(width / cols); // square tiles fitting width
+    const tileSize = Math.floor(width / cols);
     const boardWidth = tileSize * cols;
     const boardHeight = tileSize * rows;
     const startX = (width - boardWidth) / 2;
     const startY = 80;
 
     // board background
-    const graphics = this.add.graphics();
-    graphics.fillStyle(0x222222);
-    graphics.fillRect(startX, startY, boardWidth, boardHeight);
+    const boardGraphics = this.add.graphics();
+    boardGraphics.fillStyle(0x222222);
+    boardGraphics.fillRect(startX, startY, boardWidth, boardHeight);
 
-    // draw individual tiles
+    // draw tile grid
     for (let c = 0; c < cols; c++) {
       for (let r = 0; r < rows; r++) {
         const x = startX + c * tileSize;
         const y = startY + r * tileSize;
-        graphics.lineStyle(2, 0x555555);
-        graphics.strokeRect(x, y, tileSize, tileSize);
-        // optional coloured inner square
-        graphics.fillStyle(0x555555, 0.3);
-        graphics.fillRect(x + 4, y + 4, tileSize - 8, tileSize - 8);
+        boardGraphics.lineStyle(2, 0x555555);
+        boardGraphics.strokeRect(x, y, tileSize, tileSize);
+        boardGraphics.fillStyle(0x555555, 0.3);
+        boardGraphics.fillRect(x + 4, y + 4, tileSize - 8, tileSize - 8);
       }
     }
 
-    // bench slots: 8 slots, 2 rows of 4, square with tileSize
+    // bench slots: 8 slots, 2 rows of 4
     const benchSlots = 8;
     const slotRows = 2;
     const slotCols = 4;
     const slotWidth = tileSize;
     const slotHeight = tileSize;
-    const gapX = (width - tileSize * slotCols) / (slotCols + 1);
-    const gapY = 20; // space between rows
-
+    const gapX = (width - slotWidth * slotCols) / (slotCols + 1);
+    const gapY = 20;
     const benchStartY = startY + boardHeight + 20;
 
+    const benchRects: Phaser.GameObjects.Graphics[] = [];
     for (let i = 0; i < benchSlots; i++) {
       const col = i % slotCols;
       const row = Math.floor(i / slotCols);
-      const x = gapX * (col + 1) + tileSize * col;
+      const x = gapX * (col + 1) + slotWidth * col;
       const y = benchStartY + row * (slotHeight + gapY);
-      const graphics = this.add.graphics();
-      graphics.fillStyle(0x444444);
-      graphics.fillRect(x, y, slotWidth, slotHeight);
-      graphics.lineStyle(2, 0x888888);
-      graphics.strokeRect(x, y, slotWidth, slotHeight);
+      const g = this.add.graphics();
+      g.fillStyle(0x444444);
+      g.fillRect(x, y, slotWidth, slotHeight);
+      g.lineStyle(2, 0x888888);
+      g.strokeRect(x, y, slotWidth, slotHeight);
+      benchRects.push(g);
     }
+
+    // ---- character UI ----
+    // mage uses bench slot 0, fighter uses bench slot 1
+    const chars: CharacterView[] = [
+      {
+        name: mage.name,
+        color: 0xaa00ff,
+        attack: mage.attack.base,
+        armorReduction: mage.armor.reduction,
+        health: mage.health.base,
+        rect: null,
+        text: null,
+      },
+      {
+        name: fighter.name,
+        color: 0x0099ff,
+        attack: fighter.attack.base,
+        armorReduction: fighter.armor.reduction,
+        health: fighter.health.base,
+        rect: null,
+        text: null,
+      },
+    ];
+
+    chars.forEach((c, idx) => {
+      const slotIdx = idx; // slot 0 and 1
+      const rect = benchRects[slotIdx];
+      const centerX = rect.x + slotWidth / 2;
+      const centerY = rect.y + slotHeight / 2;
+
+      // draw a 40x40 square for the character
+      const g = this.add.graphics();
+      g.fillStyle(c.color);
+      g.fillRect(centerX - 20, centerY - 20, 40, 40);
+      g.strokeStyle(2, 0xffffff);
+      g.strokeRect(centerX - 20, centerY - 20, 40, 40);
+      g.setInteractive(new Phaser.Geom.Rectangle(centerX - 20, centerY - 20, 40, 40), Phaser.InputManager.POINTER_MOVE);
+      g.on('pointerdown', () => this.onCharacterClick(c, chars));
+      c.rect = g;
+
+      // text showing name and current health
+      const style: Phaser.Types.GameObjects.Text.TextStyle = {
+        font: '14px Arial',
+        color: '#ffffff',
+        align: 'center',
+      };
+      const txt = this.add.text(centerX, centerY - 35, `${c.name}\nHP: ${c.health}`, style);
+      txt.originX = 0.5;
+      txt.originY = 0.5;
+      c.text = txt;
+    });
+
+    // simple combat log at top center
+    const logStyle: Phaser.Types.GameObjects.Text.TextStyle = {
+      font: '14px Arial',
+      color: '#ffdddd',
+    };
+    this.logText = this.add.text(width / 2, 20, '', logStyle);
+    this.logText.originX = 0.5;
+    this.logText.originY = 0.5;
+  }
+
+  private logText!: Phaser.GameObjects.Text;
+
+  private onCharacterClick(attacker: CharacterView, chars: CharacterView[]) {
+    // find defender (the other character)
+    const defender = chars.find((c) => c !== attacker)!;
+    // compute damage dealt: attacker's physical attack
+    const damage = attacker.attack;
+    // apply defender's armor reduction
+    const reducedDamage = physicalDamageReduction(damage, { reduction: defender.armorReduction });
+    // reduce defender health
+    defender.health = Math.max(0, defender.health - reducedDamage);
+    // update defender text
+    defender.text?.setText(`${defender.name}\nHP: ${defender.health}`);
+    // update log
+    this.logText.setText(
+      `${attacker.name} attacks ${defender.name} for ${reducedDamage.toFixed(1)} damage! ${defender.name} HP: ${defender.health}`
+    );
   }
 }
