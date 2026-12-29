@@ -54,18 +54,18 @@ export class GameScene extends Phaser.Scene {
     const gapY = 20;
     const benchStartY = startY + boardHeight + 20;
 
-    const benchRects: Phaser.GameObjects.Graphics[] = [];
+    const benchPositions: { x: number; y: number }[] = [];
     for (let i = 0; i < benchSlots; i++) {
       const col = i % slotCols;
       const row = Math.floor(i / slotCols);
       const x = gapX * (col + 1) + slotWidth * col;
       const y = benchStartY + row * (slotHeight + gapY);
+      benchPositions.push({ x, y });
       const g = this.add.graphics();
       g.fillStyle(0x444444);
       g.fillRect(x, y, slotWidth, slotHeight);
       g.lineStyle(2, 0x888888);
       g.strokeRect(x, y, slotWidth, slotHeight);
-      benchRects.push(g);
     }
 
     // ---- character UI ----
@@ -92,18 +92,17 @@ export class GameScene extends Phaser.Scene {
     ];
 
     chars.forEach((c, idx) => {
-      const slotIdx = idx; // slot 0 and 1
-      const rect = benchRects[slotIdx];
-      const centerX = rect.x + slotWidth / 2;
-      const centerY = rect.y + slotHeight / 2;
+      const pos = benchPositions[idx];
+      const centerX = pos.x + slotWidth / 2;
+      const centerY = pos.y + slotHeight / 2;
 
       // draw a 40x40 square for the character
       const g = this.add.graphics();
       g.fillStyle(c.color);
       g.fillRect(centerX - 20, centerY - 20, 40, 40);
-      g.strokeStyle(2, 0xffffff);
+      g.lineStyle(2, 0xffffff);
       g.strokeRect(centerX - 20, centerY - 20, 40, 40);
-      g.setInteractive(new Phaser.Geom.Rectangle(centerX - 20, centerY - 20, 40, 40), Phaser.InputManager.POINTER_MOVE);
+      g.setInteractive(new Phaser.Geom.Rectangle(centerX - 20, centerY - 20, 40, 40), Phaser.Geom.Rectangle.Contains);
       g.on('pointerdown', () => this.onCharacterClick(c, chars));
       c.rect = g;
 
