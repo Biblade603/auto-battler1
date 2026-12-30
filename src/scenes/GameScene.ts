@@ -69,7 +69,7 @@ export class GameScene extends Phaser.Scene {
     const slotHeight = tileSize;
     const gapX = (width - slotWidth * slotCols) / (slotCols + 1);
     const gapY = 20;
-    const bottomMargin = 30;
+    const bottomMargin = 80;
     const benchStartY = height - (slotRows * slotHeight + gapY + bottomMargin);
 
     const benchPositions: { x: number; y: number }[] = [];
@@ -85,6 +85,39 @@ export class GameScene extends Phaser.Scene {
       g.lineStyle(2, 0x888888);
       g.strokeRect(x, y, slotWidth, slotHeight);
     }
+
+    // ---- bottom UI placeholders ----
+    // Shop icon placeholder (bottom-left)
+    const shopIcon = this.add.graphics();
+    shopIcon.fillStyle(0x333333);
+    shopIcon.fillRect(10, height - 70, 44, 44);
+    shopIcon.lineStyle(2, 0x888888);
+    shopIcon.strokeRect(10, height - 70, 44, 44);
+    this.add
+      .text(32, height - 48, 'SHOP', { font: '12px Arial', color: '#ffffff' })
+      .setOrigin(0.5);
+
+    // Sell icon placeholder (bottom-right)
+    const sellIcon = this.add.graphics();
+    sellIcon.fillStyle(0x333333);
+    sellIcon.fillRect(width - 54, height - 70, 44, 44);
+    sellIcon.lineStyle(2, 0x888888);
+    sellIcon.strokeRect(width - 54, height - 70, 44, 44);
+    this.add
+      .text(width - 32, height - 48, 'SELL', { font: '12px Arial', color: '#ffffff' })
+      .setOrigin(0.5);
+
+    // XP bar placeholder (large line at the bottom; XP logic will be added later)
+    const xpBarBg = this.add.graphics();
+    xpBarBg.fillStyle(0x222222);
+    xpBarBg.fillRect(10, height - 18, width - 20, 10);
+    xpBarBg.lineStyle(1, 0x666666);
+    xpBarBg.strokeRect(10, height - 18, width - 20, 10);
+
+    // filled portion (starts empty; will grow with XP later)
+    const xpBarFill = this.add.graphics();
+    xpBarFill.fillStyle(0x44aaff);
+    xpBarFill.fillRect(10, height - 18, 0, 10);
 
     // player deploy row (above the bench)
     const playerRowY = benchStartY - deploySize - 20;
